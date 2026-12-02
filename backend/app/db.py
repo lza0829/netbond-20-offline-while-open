@@ -26,6 +26,12 @@ def db():
         conn.close()
 
 
+def _ensure_column(conn: sqlite3.Connection, table: str, column: str, ddl: str) -> None:
+    cols = {r["name"] for r in conn.execute(f"PRAGMA table_info({table})").fetchall()}
+    if column not in cols:
+        conn.execute(f"ALTER TABLE {table} ADD COLUMN {ddl}")
+
+
 def init_schema(conn: sqlite3.Connection) -> None:
     conn.executescript(
         """
@@ -34,6 +40,7 @@ def init_schema(conn: sqlite3.Connection) -> None:
           name TEXT NOT NULL,
           serial TEXT NOT NULL UNIQUE,
           join_state TEXT NOT NULL DEFAULT '待入网',
+          offline TEXT NOT NULL DEFAULT '否',
           note TEXT
         );
         CREATE TABLE IF NOT EXISTS join_sessions (
@@ -104,7 +111,20 @@ def init_schema(conn: sqlite3.Connection) -> None:
           window_sec INTEGER NOT NULL DEFAULT 120,
           contend TEXT NOT NULL DEFAULT '互斥拒开',
           rollback_default TEXT NOT NULL DEFAULT '收回凭证',
-          rotate_policy TEXT NOT NULL DEFAULT '旧证即废'
+          rotate_policy TEXT NOT NULL DEFAULT '旧证即废',
+          offline_policy TEXT NOT NULL DEFAULT '强制收口'
+        );
+        CREATE TABLE IF NOT EXISTS offline_marks (
+          id INTEGER PRIMARY KEY,
+          device_id INTEGER NOT NULL,
+          session_id INTEGER,
+          policy TEXT NOT NULL,
+          marked_at TEXT NOT NULL,
+          detail TEXT,
+          FOREIGN KEY(device_id) REFERENCES devices(id),
+          FOREIGN KEY(session_id) REFERENCES join_sessions(id)
         );
         """
     )
+    _ensure_column(conn, "devices", "offline", "offline TEXT NOT NULL DEFAULT '否'")
+    _ensure_column(conn, "join_rules", "offline_policy", "offline_policy TEXT NOT NULL DEFAULT '强制收口'")

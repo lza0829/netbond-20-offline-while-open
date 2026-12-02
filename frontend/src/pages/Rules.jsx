@@ -30,10 +30,17 @@ export default function Rules() {
             <option>双证宽限</option>
           </select>
         </label>
+        <label>离线收口
+          <select value={rules.offline_policy} onChange={(e) => setRules({ ...rules, offline_policy: e.target.value })}>
+            <option>强制收口</option>
+            <option>不打断</option>
+          </select>
+        </label>
         <button onClick={() => api("/配网规", { method: "POST", body: JSON.stringify(rules) }).then(load).catch((e) => setErr(String(e.message || e)))}>保存</button>
       </div>
       {err && <div className="err">{err}</div>}
-      <p className="mono">当前：窗{rules.window_sec}s · {rules.contend} · {rules.rollback_default} · {rules.rotate_policy}</p>
+      <p className="mono">当前:窗{rules.window_sec}s · {rules.contend} · {rules.rollback_default} · {rules.rotate_policy} · 离线收口钉「{rules.offline_policy}」</p>
+      <p className="mono">开闸中拨离线只认钉死的一臂:强制收口=离线连带收会话;不打断=离线只改投影、会话可继续握。混用即错账。</p>
     </div>
   );
 }
